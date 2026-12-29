@@ -1,5 +1,6 @@
 import requests
 from functools import lru_cache
+from rest_framework.exceptions import APIException, NotFound
 
 OSRM_URL = "https://router.project-osrm.org/route/v1/driving"
 METERS_PER_MILE = 1609.344
@@ -19,15 +20,15 @@ def get_route(start, finish):
             timeout=10,)
         data = response.json()
     except requests.Timeout:
-        raise Exception("The routing service took too long.")
+        raise APIException("The routing service took too long.")
     except requests.RequestException:
-        raise Exception("The routing service is not available.")
+        raise APIException("The routing service is not available.")
 
     code = data.get("code")
     if code in ("NoRoute", "NoSegment"):
-        raise Exception("No drivable route between these places.")
+        raise NotFound("No drivable route between these places.")
     if code != "Ok":
-        raise Exception("The routing service returned an error.")
+        raise APIException("The routing service returned an error.")
 
     route = data["routes"][0]
     return {

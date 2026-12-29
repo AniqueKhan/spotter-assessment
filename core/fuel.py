@@ -1,4 +1,5 @@
 from functools import lru_cache
+from rest_framework.exceptions import NotFound
 
 MAX_RANGE_MILES = 500
 MILES_PER_GALLON = 10
@@ -10,7 +11,7 @@ STOP_PENALTY = 5  # dollars, only used to compare plans, never shown
 def plan_fuel(stations, distance_miles):
     """Choose where to buy fuel and how much. The vehicle starts empty."""
     if not stations:
-        raise Exception("No fuel stations found near this route.", 422)
+        raise NotFound("No fuel stations found near this route.")
 
     places = _get_places(stations, distance_miles)
     finish = len(places) - 1
@@ -39,8 +40,8 @@ def plan_fuel(stations, distance_miles):
         return best
 
     if cheapest_from(0, 0)[0] == float("inf"):
-        raise RoutingError("There is a gap of over 500 miles without a fuel station.", 422)
-
+        raise NotFound("There is a gap of over 500 miles without a fuel station.")
+    
     # follow the best choices from start to finish
     purchases = []
     here, fuel = 0, 0
