@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ plan.start }} to {{ plan.finish }}</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    #map { height: 100vh; }
+    #summary {
+      position: absolute; top: 12px; right: 12px; z-index: 1000;
+      background: white; padding: 12px 16px; border-radius: 8px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="summary">
+    <strong>{{ plan.start }} to {{ plan.finish }}</strong><br>
+    Distance: {{ plan.distance_miles }} miles<br>
+    Fuel stops: {{ plan.fuel.fuel_stops|length }}<br>
+    Total fuel cost: ${{ plan.fuel.total_fuel_cost|floatformat:2 }}
+  </div>
+
+  {{ plan|json_script:"plan" }}
+  <script>
+    const plan = JSON.parse(document.getElementById("plan").textContent);
+    const map = L.map("map");
+
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    }).addTo(map);
+
+    const line = L.geoJSON(plan.route).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [40, 40] });
+
+    function addMarker(coords, label, lines) {
+      const popup = document.createElement("div");
+      popup.innerText = lines.join("\n");
+      L.marker(coords)
+        .addTo(map)
+        .bindTooltip(label, { permanent: true })
+        .bindPopup(popup);
+    }
+
+    function describe(place) {
+      return [
+        place.name,
+        `${place.address}, ${place.city}, ${place.state}`,
+        `Mile ${place.mile}`,
+        `${place.gallons} gallons at $${place.price.toFixed(3)}`,
+        `Cost: $${place.cost.toFixed(2)}`,
+      ];
+    }
+
+    // GeoJSON points are [longitude, latitude], Leaflet wants the opposite
+    const points = plan.route.coordinates;
+    const [startLng, startLat] = points[0];
+    const [finishLng, finishLat] = points[points.length - 1];
+
+    addMarker([startLat, startLng], "Start", ["First fuel:", ...describe(plan.fuel.start_fuel)]);
+    plan.fuel.fuel_stops.forEach((stop, index) => {
+      addMarker(stop.coords, `Stop ${index + 1}`, describe(stop));
+    });
+    addMarker([finishLat, finishLng], "Finish", [plan.finish]);
+  </script>
+</body>
+</html>
