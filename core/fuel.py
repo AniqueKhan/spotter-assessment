@@ -78,4 +78,5 @@ def _get_places(stations, distance_miles):
         if section not in sections or station["price"] < sections[section]["price"]:
             sections[section] = station
 
-    return [{**first, "mile": 0}, *sections.values(), {"mile": distance_miles}]
+    start = {**first, "mile": 0, "price_is_estimate": not near_start}
+    return [start, *sections.values(), {"mile": distance_miles}]

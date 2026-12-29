@@ -62,7 +62,10 @@
     const [startLng, startLat] = points[0];
     const [finishLng, finishLat] = points[points.length - 1];
 
-    addMarker([startLat, startLng], "Start", ["First fuel:", ...describe(plan.fuel.start_fuel)]);
+    const startNote = plan.fuel.start_fuel.price_is_estimate
+      ? "First fuel. No station near the start, so this uses the first station's price:"
+      : "First fuel:";
+    addMarker([startLat, startLng], "Start", [startNote, ...describe(plan.fuel.start_fuel)]);
     plan.fuel.fuel_stops.forEach((stop, index) => {
       addMarker(stop.coords, `Stop ${index + 1}`, describe(stop));
     });
